@@ -15,6 +15,7 @@ function Customers() {
   const [cylinders, setCylinders] = useState([]);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [gstin, setGstin] = useState(""); // NEW STATE FOR GSTIN
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
 
@@ -60,6 +61,7 @@ function Customers() {
   const resetForm = () => {
     setName("");
     setPhone("");
+    setGstin("");
     setEditingId(null);
   };
 
@@ -70,11 +72,13 @@ function Customers() {
       await updateDoc(doc(db, "customers", editingId), {
         name,
         phone,
+        gstin,
       });
     } else {
       await addDoc(collection(db, "customers"), {
         name,
         phone,
+        gstin,
         createdAt: new Date(),
       });
     }
@@ -96,6 +100,7 @@ function Customers() {
   const startEdit = (customer) => {
     setName(customer.name);
     setPhone(customer.phone || "");
+    setGstin(customer.gstin || "");
     setEditingId(customer.id);
   };
 
@@ -171,7 +176,18 @@ function Customers() {
             />
           </div>
 
-          <div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">GSTIN (Optional)</label>
+            <input
+              type="text"
+              placeholder="e.g. 29ABCDE1234F1Z5"
+              value={gstin}
+              onChange={(e) => setGstin(e.target.value)}
+              className="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+            />
+          </div>
+
+          <div className="md:col-span-4 mt-2">
             <button
               type="submit"
               className="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold p-2.5 rounded-xl transition-all shadow-sm hover:shadow focus:ring-4 focus:ring-blue-100 flex justify-center items-center gap-2"
@@ -212,10 +228,11 @@ function Customers() {
           <table className="w-full text-left border-collapse">
             <thead className="bg-gray-50/80 border-b border-gray-100">
               <tr>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-2/5">Customer Info</th>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/5">Phone</th>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/5">Active Cylinders</th>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right w-1/5">Actions</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/3">Customer Info</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/6">Phone</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/6">GSTIN</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/6">Active Cylinders</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right w-1/6">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -228,44 +245,49 @@ function Customers() {
                     className="hover:bg-blue-50/30 transition-colors group cursor-pointer"
                     onClick={() => navigate(`/customers/${customer.id}`)}
                   >
-                    <td className="p-4">
+                    {/* REDUCED PADDING HERE: px-4 py-2 */}
+                    <td className="px-4 py-2">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold shadow-sm shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold shadow-sm shrink-0">
                           {customer.name.charAt(0).toUpperCase()}
                         </div>
                         <div>
                           <p className="font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
                             {customer.name}
                           </p>
-                          <p className="text-xs text-gray-400 group-hover:underline opacity-0 group-hover:opacity-100 transition-opacity">
-                            View details →
-                          </p>
                         </div>
                       </div>
                     </td>
-                    <td className="p-4 text-gray-600 font-medium">
+                    <td className="px-4 py-2 text-gray-600 font-medium text-sm">
                       {customer.phone || (
-                        <span className="text-gray-400 italic">No phone added</span>
+                        <span className="text-gray-400 italic">N/A</span>
                       )}
                     </td>
-                    <td className="p-4">
+                    <td className="px-4 py-2 text-gray-600 font-medium text-sm">
+                      {customer.gstin ? (
+                        <span className="bg-gray-100 border border-gray-200 px-2 py-1 rounded text-xs">{customer.gstin}</span>
+                      ) : (
+                        <span className="text-gray-400 italic">N/A</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
                       {count > 0 ? (
-                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200">
+                        <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200">
                           {count} Cylinder{count !== 1 ? 's' : ''}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-gray-100 text-gray-500 font-semibold text-xs border border-gray-200">
-                          None assigned
+                        <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 font-semibold text-xs border border-gray-200">
+                          None
                         </span>
                       )}
                     </td>
-                    <td className="p-4 text-right space-x-2">
+                    <td className="px-4 py-2 text-right space-x-2">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           startEdit(customer);
                         }}
-                        className="text-gray-400 hover:text-blue-600 bg-white hover:bg-blue-50 border border-transparent hover:border-blue-100 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1.5"
+                        className="text-gray-400 hover:text-blue-600 bg-white hover:bg-blue-50 border border-transparent hover:border-blue-100 px-2 py-1 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                         Edit
@@ -276,7 +298,7 @@ function Customers() {
                           e.stopPropagation();
                           deleteCustomer(customer.id);
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1.5 border border-transparent
+                        className={`px-2 py-1 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1 border border-transparent
                           ${count > 0
                             ? "text-gray-300 cursor-not-allowed opacity-60"
                             : "text-gray-400 hover:text-rose-600 bg-white hover:bg-rose-50 hover:border-rose-100"
@@ -284,7 +306,6 @@ function Customers() {
                         title={count > 0 ? "Cannot delete while cylinders are assigned" : "Delete customer"}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                        Delete
                       </button>
                     </td>
                   </tr>
@@ -293,7 +314,7 @@ function Customers() {
 
               {filteredCustomers.length === 0 && (
                 <tr>
-                  <td colSpan="4" className="p-12 text-center">
+                  <td colSpan="5" className="p-12 text-center">
                     <div className="flex flex-col items-center justify-center text-gray-400 space-y-3">
                       <svg className="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -317,7 +338,7 @@ function Customers() {
               <div
                 key={customer.id}
                 onClick={() => navigate(`/customers/${customer.id}`)}
-                className="p-5 bg-white hover:bg-gray-50 transition-colors cursor-pointer"
+                className="p-4 bg-white hover:bg-gray-50 transition-colors cursor-pointer"
               >
                 <div className="flex justify-between items-start mb-3">
                   <div className="flex items-center gap-3">
@@ -326,12 +347,15 @@ function Customers() {
                     </div>
                     <div>
                       <p className="font-bold text-gray-900 text-lg leading-tight">{customer.name}</p>
-                      <p className="text-sm text-gray-500 mt-0.5">{customer.phone || "No phone added"}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">{customer.phone || "No phone added"}</p>
+                      {customer.gstin && (
+                        <p className="text-[10px] font-bold text-gray-400 uppercase mt-0.5">GSTIN: {customer.gstin}</p>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between mt-4 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                <div className="flex items-center justify-between mt-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
                   <div>
                     <span className="text-xs text-gray-400 font-bold uppercase tracking-wider block mb-1">Assigned</span>
                     {count > 0 ? (

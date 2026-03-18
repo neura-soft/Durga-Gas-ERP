@@ -8,12 +8,12 @@ import { getAnalytics } from "firebase/analytics"; // optional
 
 // Your Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyAlYAXJ6tfCcoDm9q3hes60b__e7oWqO94",
-  authDomain: "neurasoft-gas-erp.firebaseapp.com",
-  projectId: "neurasoft-gas-erp",
-  storageBucket: "neurasoft-gas-erp.firebasestorage.app",
-  messagingSenderId: "608585216382",
-  appId: "1:608585216382:web:c6aa6016908ede731b832f",
+  apiKey: "AIzaSyDUa-207vM4vL3WhhgAq8v9pP-4WDF1wx4",
+  authDomain: "devi-gases.firebaseapp.com",
+  projectId: "devi-gases",
+  storageBucket: "devi-gases.firebasestorage.app",
+  messagingSenderId: "396129329643",
+  appId: "1:396129329643:web:3c84f73e66dfe5f07679ae",
   measurementId: "YOUR_MEASUREMENT_ID" // optional (if available)
 };
 

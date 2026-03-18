@@ -5,7 +5,7 @@ import {
   collection,
   addDoc,
   onSnapshot,
-  deleteDoc, // Kept untouched as per your original file
+  deleteDoc,
   doc,
   updateDoc,
 } from "firebase/firestore";
@@ -15,7 +15,6 @@ function Cylinders() {
   const [serialNumber, setSerialNumber] = useState("");
   const [gasType, setGasType] = useState("");
   const [status, setStatus] = useState("empty");
-  const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [cylinders, setCylinders] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState("");
@@ -61,7 +60,6 @@ function Cylinders() {
     setSerialNumber("");
     setGasType("");
     setStatus("empty");
-    setSelectedCustomerId("");
     setEditingId(null);
   };
 
@@ -71,7 +69,7 @@ function Cylinders() {
     const trimmedSerial = serialNumber.trim();
 
     if (!trimmedSerial) {
-      alert("Serial number required");
+      alert("Cylinder number required");
       return;
     }
 
@@ -82,7 +80,7 @@ function Cylinders() {
     );
 
     if (duplicate) {
-      alert("Cylinder with this serial number already exists");
+      alert("Cylinder with this number already exists");
       return;
     }
 
@@ -91,14 +89,13 @@ function Cylinders() {
         serialNumber: trimmedSerial,
         gasType,
         status,
-        currentCustomerId:
-          status === "at_customer" ? selectedCustomerId : null,
+        // Removed currentCustomerId update here, as it shouldn't be modified manually
       });
     } else {
       await addDoc(cylindersCollection, {
         serialNumber: trimmedSerial,
         gasType,
-        status: "empty",
+        status: "empty", // New cylinders default to empty
         currentCustomerId: null,
         createdAt: new Date(),
       });
@@ -112,10 +109,14 @@ function Cylinders() {
   };
 
   const startEdit = (cylinder) => {
+    // Prevent editing if it's at a customer
+    if (cylinder.status === "at_customer") {
+      alert("Cannot edit a cylinder that is currently at a customer.");
+      return;
+    }
     setSerialNumber(cylinder.serialNumber);
     setGasType(cylinder.gasType || "");
     setStatus(cylinder.status || "empty");
-    setSelectedCustomerId(cylinder.currentCustomerId || "");
     setEditingId(cylinder.id);
   };
 
@@ -194,7 +195,6 @@ function Cylinders() {
 
       {/* FORM CARD */}
       <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
-        {/* Subtle background decoration */}
         <div className="absolute top-0 left-0 w-2 h-full bg-blue-500"></div>
         
         <h2 className="text-lg font-bold text-gray-800 mb-5 flex items-center gap-2">
@@ -217,7 +217,7 @@ function Cylinders() {
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Serial Number</label>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cylinder Number</label>
             <input
               type="text"
               placeholder="e.g. OXY-1024"
@@ -253,33 +253,14 @@ function Cylinders() {
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-700"
               >
+                {/* At Customer removed from options */}
                 <option value="filled">Filled</option>
                 <option value="empty">Empty</option>
-                <option value="at_customer">At Customer</option>
               </select>
             </div>
           )}
 
-          {editingId && status === "at_customer" && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Assign Customer</label>
-              <select
-                value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-700"
-                required
-              >
-                <option value="">Select Customer</option>
-                {customers.map((cust) => (
-                  <option key={cust.id} value={cust.id}>
-                    {cust.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className={`${editingId && status === "at_customer" ? "md:col-span-4" : ""} ${editingId && status !== "at_customer" ? "md:col-span-1" : ""}`}>
+          <div className="md:col-span-1">
             <button
               type="submit"
               className="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold p-2.5 rounded-xl transition-all shadow-sm hover:shadow focus:ring-4 focus:ring-blue-100 flex justify-center items-center gap-2"
@@ -299,7 +280,7 @@ function Cylinders() {
           </svg>
           <input
             type="text"
-            placeholder="Search by serial number..."
+            placeholder="Search by cylinder number..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
@@ -336,8 +317,8 @@ function Cylinders() {
             onChange={(e) => setSortOption(e.target.value)}
             className="flex-1 md:w-36 bg-gray-50 border border-gray-200 text-gray-600 text-sm font-medium py-2 px-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all cursor-pointer"
           >
-            <option value="serial_asc">Serial ↑</option>
-            <option value="serial_desc">Serial ↓</option>
+            <option value="serial_asc">Cylinder ↑</option>
+            <option value="serial_desc">Cylinder ↓</option>
             <option value="gas_asc">Gas ↑</option>
             <option value="gas_desc">Gas ↓</option>
           </select>
@@ -350,17 +331,21 @@ function Cylinders() {
           <table className="w-full text-left border-collapse">
             <thead className="bg-gray-50/80 border-b border-gray-100">
               <tr>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/5">Serial Number</th>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/5">Gas Type</th>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/5">Status</th>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/4">Assigned Customer</th>
-                <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Actions</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-16">S.No</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/5">Cylinder Number</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/5">Gas Type</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/5">Status</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/4">Assigned Customer</th>
+                <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredCylinders.map((cylinder) => (
+              {filteredCylinders.map((cylinder, index) => (
                 <tr key={cylinder.id} className="hover:bg-blue-50/30 transition-colors group">
-                  <td className="p-4">
+                  <td className="px-4 py-2 font-semibold text-gray-600">
+                    {index + 1}
+                  </td>
+                  <td className="px-4 py-2">
                     <button
                       onClick={() => navigate(`/cylinders/${cylinder.id}`)}
                       className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-bold hover:underline"
@@ -371,15 +356,15 @@ function Cylinders() {
                       </svg>
                     </button>
                   </td>
-                  <td className="p-4 font-medium text-gray-700">
+                  <td className="px-4 py-2 font-medium text-gray-700">
                     <span className="bg-gray-100 text-gray-700 py-1 px-2.5 rounded-lg text-sm border border-gray-200">
                       {cylinder.gasType}
                     </span>
                   </td>
-                  <td className="p-4">
+                  <td className="px-4 py-2">
                     {getStatusBadge(cylinder.status)}
                   </td>
-                  <td className="p-4 text-gray-600 font-medium">
+                  <td className="px-4 py-2 text-gray-600 font-medium">
                     {cylinder.status === "at_customer" ? (
                       <span className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">
@@ -391,23 +376,32 @@ function Cylinders() {
                       <span className="text-gray-400 italic">—</span>
                     )}
                   </td>
-                  <td className="p-4 text-right">
-                    <button
-                      onClick={() => startEdit(cylinder)}
-                      className="text-gray-400 hover:text-blue-600 bg-white hover:bg-blue-50 border border-transparent hover:border-blue-100 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1.5"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                      Edit
-                    </button>
+                  <td className="px-4 py-2 text-right">
+                    {cylinder.status === "at_customer" ? (
+                      <span className="inline-flex items-center gap-1 text-gray-400 text-xs font-semibold px-3 py-1.5 cursor-not-allowed" title="Cannot edit while at customer">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        Locked
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => startEdit(cylinder)}
+                        className="text-gray-400 hover:text-blue-600 bg-white hover:bg-blue-50 border border-transparent hover:border-blue-100 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1.5"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        Edit
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
 
               {filteredCylinders.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="p-12 text-center">
+                  <td colSpan="6" className="p-12 text-center">
                     <div className="flex flex-col items-center justify-center text-gray-400 space-y-3">
                       <svg className="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />

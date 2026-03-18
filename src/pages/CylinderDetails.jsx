@@ -7,8 +7,6 @@ import {
   collection,
   query,
   where,
-  orderBy,
-  limit,
   onSnapshot,
 } from "firebase/firestore";
 
@@ -51,23 +49,60 @@ function CylinderDetails() {
   /* ================= FETCH LAST 30 TRANSACTIONS ================= */
 
   useEffect(() => {
-    const q = query(
-      collection(db, "cylinderTransactions"),
-      where("cylinderIds", "array-contains", id), // ✅ FIXED
-      orderBy("createdAt", "desc"),
-      limit(30)
+    if (!id) return;
+
+    let fullDeliveries = [];
+    let emptyReturns = [];
+
+    // Helper function to merge and sort the two arrays of challans
+    const updateTransactions = () => {
+      const merged = [...fullDeliveries, ...emptyReturns];
+      
+      // Sort locally to prevent Firebase missing-index errors
+      merged.sort((a, b) => {
+        const timeA = a.createdAt?.seconds || 0;
+        const timeB = b.createdAt?.seconds || 0;
+        return timeB - timeA; // Descending order (newest first)
+      });
+
+      // Keep only the most recent 30
+      setTransactions(merged.slice(0, 30));
+    };
+
+    // Query 1: Find all Delivery Challans where this cylinder was given (Full)
+    const qFull = query(
+      collection(db, "deliveryChallans"),
+      where("fullCylinderIds", "array-contains", id)
     );
 
-    const unsub = onSnapshot(q, (snapshot) => {
-      setTransactions(
-        snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }))
-      );
+    const unsubFull = onSnapshot(qFull, (snapshot) => {
+      fullDeliveries = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        type: "delivery", // Label it so the UI shows the right icon
+        ...doc.data(),
+      }));
+      updateTransactions();
     });
 
-    return () => unsub();
+    // Query 2: Find all Delivery Challans where this cylinder was taken back (Empty)
+    const qEmpty = query(
+      collection(db, "deliveryChallans"),
+      where("emptyCylinderIds", "array-contains", id)
+    );
+
+    const unsubEmpty = onSnapshot(qEmpty, (snapshot) => {
+      emptyReturns = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        type: "return", // Label it so the UI shows the right icon
+        ...doc.data(),
+      }));
+      updateTransactions();
+    });
+
+    return () => {
+      unsubFull();
+      unsubEmpty();
+    };
   }, [id]);
 
   /* ================= HELPERS ================= */
@@ -79,13 +114,12 @@ function CylinderDetails() {
 
   const formatDate = (timestamp) => {
     if (!timestamp) return "-";
-    const date = timestamp.toDate();
+    // Handle both Firebase Timestamps and standard dates safely
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
     return date.toLocaleString('en-US', { 
       month: 'short', 
       day: 'numeric', 
       year: 'numeric', 
-      hour: 'numeric', 
-      minute: '2-digit' 
     });
   };
 
@@ -122,7 +156,7 @@ function CylinderDetails() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 font-sans pb-10">
+    <div className="max-w-5xl mx-auto space-y-6 font-sans pb-10 px-4">
 
       {/* HEADER CARD */}
       <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
@@ -131,7 +165,7 @@ function CylinderDetails() {
 
         <button
           onClick={() => navigate("/cylinders")}
-          className="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 transition-colors text-sm font-semibold mb-6 group"
+          className="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 transition-colors text-sm font-semibold mb-6 group relative z-10"
         >
           <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -151,7 +185,7 @@ function CylinderDetails() {
                 {cylinder.serialNumber}
               </h1>
             </div>
-            <p className="text-gray-500 font-medium ml-11">Detailed history and current status</p>
+            <p className="text-gray-500 font-medium md:ml-11">Detailed history and current status</p>
           </div>
 
           <div className="flex flex-wrap gap-3">
@@ -202,7 +236,7 @@ function CylinderDetails() {
             <div className="space-y-4">
               {transactions.map((tx) => (
                 <div
-                  key={tx.id}
+                  key={`${tx.id}-${tx.type}`}
                   className="group flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-gray-100 bg-white hover:bg-gray-50 hover:border-gray-200 transition-all shadow-sm hover:shadow"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-3 w-full gap-4 sm:gap-6 items-center">
@@ -210,13 +244,13 @@ function CylinderDetails() {
                     {/* Type Column */}
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                        tx.type?.toLowerCase() === 'delivery' ? 'bg-indigo-100 text-indigo-600' :
-                        tx.type?.toLowerCase() === 'return' ? 'bg-emerald-100 text-emerald-600' :
+                        tx.type === 'delivery' ? 'bg-indigo-100 text-indigo-600' :
+                        tx.type === 'return' ? 'bg-emerald-100 text-emerald-600' :
                         'bg-gray-100 text-gray-600'
                       }`}>
-                        {tx.type?.toLowerCase() === 'delivery' ? (
+                        {tx.type === 'delivery' ? (
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" /></svg>
-                        ) : tx.type?.toLowerCase() === 'return' ? (
+                        ) : tx.type === 'return' ? (
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" /></svg>
                         ) : (
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
@@ -224,7 +258,9 @@ function CylinderDetails() {
                       </div>
                       <div>
                         <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-0.5">Action Type</p>
-                        <p className="font-semibold text-gray-800 capitalize">{tx.type || "Unknown"}</p>
+                        <p className="font-semibold text-gray-800 capitalize">
+                          {tx.type || "Unknown"} <span className="text-gray-400 text-sm font-normal">({tx.dcNumber})</span>
+                        </p>
                       </div>
                     </div>
 

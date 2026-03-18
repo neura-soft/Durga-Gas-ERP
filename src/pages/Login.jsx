@@ -25,7 +25,7 @@ function Login() {
       <div className="w-full md:w-1/2 bg-gradient-to-br from-blue-700 to-indigo-900 text-white flex items-center justify-center p-8 md:p-10">
         <div className="text-center md:text-left">
           <h1 className="text-3xl md:text-4xl font-bold mb-4">
-            Pradeep Enterprises ERP
+            Sri Durga Gases ERP
           </h1>
           <p className="text-base md:text-lg text-blue-100 max-w-md mx-auto md:mx-0">
             Smart Industrial Gas Cylinder Management System.

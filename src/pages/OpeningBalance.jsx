@@ -15,9 +15,13 @@ function OpeningBalance() {
   const [selectedCylinders, setSelectedCylinders] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // ✅ NEW SEARCH STATES
+  // SEARCH STATES
   const [customerSearch, setCustomerSearch] = useState("");
   const [cylinderSearch, setCylinderSearch] = useState("");
+
+  // NEW FILTER STATES
+  const [gasFilter, setGasFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   /* ================= FETCH DATA ================= */
 
@@ -103,16 +107,16 @@ function OpeningBalance() {
   );
 
   const availableCylinders = cylinders
-    .filter((c) => c.status !== "at_customer")
+    .filter((c) => c.status !== "at_customer") // Only cylinders currently in inventory
     .filter((c) =>
-      c.serialNumber
-        ?.toLowerCase()
-        .includes(cylinderSearch.toLowerCase())
-    );
+      c.serialNumber?.toLowerCase().includes(cylinderSearch.toLowerCase())
+    )
+    .filter((c) => (gasFilter === "all" ? true : c.gasType === gasFilter))
+    .filter((c) => (statusFilter === "all" ? true : c.status === statusFilter));
 
   // Quick helper to get selected customer's name for UI feedback
   const getSelectedCustomerName = () => {
-    const cust = customers.find(c => c.id === selectedCustomer);
+    const cust = customers.find((c) => c.id === selectedCustomer);
     return cust ? cust.name : "";
   };
 
@@ -212,15 +216,41 @@ function OpeningBalance() {
               </div>
             </div>
 
-            <div className="relative mb-6">
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-              <input
-                type="text"
-                placeholder="Search cylinders by serial number..."
-                value={cylinderSearch}
-                onChange={(e) => setCylinderSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-              />
+            {/* NEW FILTERS BAR */}
+            <div className="flex flex-col sm:flex-row gap-3 mb-6">
+              <div className="relative flex-1">
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                <input
+                  type="text"
+                  placeholder="Search by serial..."
+                  value={cylinderSearch}
+                  onChange={(e) => setCylinderSearch(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
+                />
+              </div>
+
+              <select
+                value={gasFilter}
+                onChange={(e) => setGasFilter(e.target.value)}
+                className="w-full sm:w-auto px-4 py-2 bg-gray-50 border border-gray-200 text-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm font-medium cursor-pointer"
+              >
+                <option value="all">All Gases</option>
+                <option value="Oxygen">Oxygen</option>
+                <option value="Nitrogen">Nitrogen</option>
+                <option value="Argon">Argon</option>
+                <option value="CO2">CO2</option>
+                <option value="DA">DA</option>
+              </select>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full sm:w-auto px-4 py-2 bg-gray-50 border border-gray-200 text-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm font-medium cursor-pointer"
+              >
+                <option value="all">All Status</option>
+                <option value="filled">Filled Only</option>
+                <option value="empty">Empty Only</option>
+              </select>
             </div>
 
             <div className="flex-1 overflow-y-auto max-h-[500px] pr-2 custom-scrollbar">
@@ -277,7 +307,7 @@ function OpeningBalance() {
               {availableCylinders.length === 0 && (
                 <div className="p-12 text-center text-sm text-gray-500 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
                   <svg className="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
-                  No available cylinders match your search.
+                  No available cylinders match your search criteria.
                 </div>
               )}
             </div>

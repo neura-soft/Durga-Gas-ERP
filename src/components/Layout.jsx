@@ -86,9 +86,9 @@ function Layout({ children }) {
       <div className="md:hidden fixed top-0 left-0 right-0 bg-white border-b border-gray-200 flex justify-between items-center px-4 py-3 z-50 shadow-sm">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold shadow-md">
-            P
+            D
           </div>
-          <h2 className="font-extrabold text-gray-800 tracking-tight text-lg">Pradeep Gas</h2>
+          <h2 className="font-extrabold text-gray-800 tracking-tight text-lg">Sri Durga Gases</h2>
         </div>
         <button 
           onClick={() => setIsOpen(!isOpen)}
@@ -115,10 +115,10 @@ function Layout({ children }) {
         <div className="h-16 flex items-center px-6 border-b border-slate-800 hidden md:flex shrink-0">
           <div className="flex items-center gap-3 w-full">
             <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/30">
-              P
+              D
             </div>
             <h2 className="text-lg font-bold text-white tracking-wide truncate">
-              Pradeep Enterprises
+              Sri Durga Gases
             </h2>
           </div>
         </div>
